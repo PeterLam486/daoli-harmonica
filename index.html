@@ -68,23 +68,24 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
     <div id="ls" hidden>
       <div id="lch" role="group" aria-label="練習步驟"></div>
       <div id="lst"><b id="lmsg" aria-live="polite"></b><span id="ldots" aria-hidden="true"></span></div>
-      <div id="lhint"></div>
+      <div id="lhint"></div><div id="lvn" hidden></div>
       <div id="lbt"><button class="btn alt" id="lagain">↻ 再來一次</button><button class="btn alt" id="lnext">下一步 ▶</button><button class="btn alt" id="lslow">慢一點</button><button class="btn alt" id="lfast">快一點</button></div>
     </div>
 </div>
 <style>
 .btn.go{background:#1b7f4b}@media(max-width:760px){.cap{display:none}}
 #ls{flex-basis:100%;width:100%;margin-top:8px}
-#lch{display:flex;gap:4px}#lch button{flex:1;min-height:34px;padding:0 2px;border:0;border-radius:8px;background:#7d8a8333;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+#lch{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#lch button{flex:1 0 auto;min-width:36px;min-height:34px;padding:0 2px;border:0;border-radius:8px;background:#7d8a8333;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
 #lch button.on{background:#f2901c;color:#222}#lch button.ok{box-shadow:inset 0 -3px 0 #1b7f4b}
 #lst{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin-top:6px;font-size:16px}
 #lst.you #lmsg{background:var(--red);color:#fff;border-radius:99px;padding:1px 12px}
 :root[data-theme=dark] #lst.you #lmsg{color:#222}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #lst.you #lmsg{color:#222}}
 #ldots{display:flex;gap:6px;flex:none}#ldots i{width:16px;height:16px;border-radius:50%;background:#f3c623}#ldots i.on{background:#c8202f}
-#lhint{font-size:14px;min-height:21px;color:var(--mute)}
+#lhint{font-size:14px;min-height:21px;font-weight:600;letter-spacing:-.2px;color:var(--red)}
 #lbt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}#lbt .btn{padding:0 2px;font-size:14px;min-height:42px;white-space:nowrap}
-#lch button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-body.lesson #prevb,body.lesson #nextb,body.lesson #les,body.lesson .pb2{display:none}
+#lvo{flex:0 0 74px;min-height:34px;border:0;border-radius:8px;background:#5b3cc4;color:#fff;font-size:12.5px;font-weight:600;text-align:center;text-align-last:center;padding:0;appearance:none;-webkit-appearance:none;cursor:pointer}#lvo[hidden],#lvn[hidden]{display:none}#lvo option{background:#fff;color:#222}#lvn{font-size:12px;color:var(--mute)}
+#lvo:focus-visible,#lch button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+body.lesson #prevb,body.lesson #nextb,body.lesson #les,body.lesson .pb2,body.lesson #secs{display:none}
 </style>
 <div class="top">
   <section class="card">
@@ -540,7 +541,7 @@ function draw(){
           const jy=y0+128;
           h+=`<circle id="jc${n.i}" cx="${x}" cy="${jy-5}" r="11" fill="${col(n.m)}" opacity=".18"/><text id="jt${n.i}" data-c="${HT[H[2]]}" x="${x}" y="${jy}" font-size="15" text-anchor="middle" font-weight="700" fill="${HT[H[2]]}">${jp(n.m)}</text>`;
           if(n.d===1)h+=`<line x1="${x-5}" x2="${ns[j+1]&&ns[j+1].d===1&&n.t%2===0?X(n.t+1):x+5}" y1="${jy+4}" y2="${jy+4}" stroke="#14553a"/>`;
-          if(n.d===3)h+=`<text x="${x+11}" y="${jy}" font-size="20" font-weight="700" fill="#14553a">·</text>`;
+          if(n.d===3)h+=`<text id="dt${n.i}" x="${x+11}" y="${jy}" font-size="20" font-weight="700" fill="#14553a">·</text>`;
           for(let q=1;q<Math.floor(n.d/2);q++)h+=`<text id="d${n.i}_${q}" x="${X(n.t+q*2)}" y="${jy}" font-size="15" font-weight="700" text-anchor="middle" fill="#bbb">–</text>`;
         }
       });
@@ -587,7 +588,7 @@ function cbar(n){
   ns.forEach((k,j)=>{const bk=BR.has(k.b+':'+j),x=X(k.t),on=k.i===n.i,w=Math.min(28,P.u*.95*282-2)+(on?7:0),c=col(k.m);if(k.m==null){h+=`<rect x="${x-w/2}" y="${44-w/2}" width="${w}" height="${w}" rx="7" fill="#bbb" stroke="${on?'currentColor':'none'}" stroke-width="3"/><text x="${x}" y="50" font-size="16" font-weight="700" text-anchor="middle" fill="#222">0</text>`;return}
     if(k.ly||bk)h+=`<text x="${x}" y="14" font-size="${on?14:12}" font-weight="${on?700:400}" text-anchor="middle" fill="currentColor" font-family="Georgia,serif">${bk?'<tspan fill="#c8202f" font-weight="700" font-family="Inter,sans-serif">V</tspan>':''}${k.ly?(bk?'&#160;':'')+k.ly:''}</text>`;
     h+=`<rect x="${x-w/2}" y="${44-w/2}" width="${w}" height="${w}" rx="7" fill="${c}" stroke="${on?'currentColor':'none'}" stroke-width="3" opacity="${on?1:.8}"/><text x="${x}" y="${44+(on?7:5)}" font-size="${on?20:15}" font-weight="700" text-anchor="middle" fill="${dark(k.m)?'#222':'#fff'}">${NAMES[k.m%12]}</text>`;
-    if(mustT(k.i))h+=`<text x="${x}" y="24" font-size="12" font-weight="800" text-anchor="middle" fill="#7a3db8">T</text>`;if(k.d===1)h+=`<line x1="${x-7}" x2="${ns[j+1]&&ns[j+1].d===1&&k.t%2===0?X(k.t+1):x+7}" y1="88" y2="88" stroke="currentColor" stroke-width="1.4"/>`;if(k.d===3)h+=`<text x="${x+13}" y="84" font-size="18" font-weight="700" fill="currentColor">·</text>`;
+    if(mustT(k.i))h+=`<text x="${x}" y="24" font-size="12" font-weight="800" text-anchor="middle" fill="#7a3db8">T</text>`;if(k.d===1)h+=`<line x1="${x-7}" x2="${ns[j+1]&&ns[j+1].d===1&&k.t%2===0?X(k.t+1):x+7}" y1="88" y2="88" stroke="currentColor" stroke-width="1.4"/>`;if(k.d===3)h+=`<text id="${k.i===n.i?'cdt':''}" x="${x+13}" y="84" font-size="18" font-weight="700" fill="currentColor">·</text>`;
     h+=`<text x="${x}" y="84" font-size="${on?17:14}" font-weight="700" text-anchor="middle" fill="${HT[hole(k.m)[2]]}">${jp(k.m)}</text>`;
     {const H=hole(k.m);h+=`<text x="${x}" y="108" font-size="${on?17:13}" font-weight="800" text-anchor="middle" fill="${on?(dark(k.m)?'#222':'#fff'):'currentColor'}" ${on?`stroke="${HC[H[2]]}" stroke-width="5" paint-order="stroke" stroke-linejoin="round"`:'opacity=".8"'}>${H[0]}${AR[H[2]]}</text>`}
     for(let q=1;q<Math.floor(k.d/2);q++)h+=`<text id="${on?'cd'+q:''}" x="${X(k.t+q*2)}" y="84" font-size="${on?20:14}" font-weight="700" text-anchor="middle" fill="currentColor" opacity=".35">–</text>`;});
@@ -770,48 +771,116 @@ draw();show(0);
 
 // ---------- 跟我練: whole song → each section 先聽 / 你來吹 → whole song ----------
 const ho=m=>hole(m)[0],SM=()=>TYPE!=='trem';
-const HINT=[()=>SM()?`弱起「1 2」：同在第 ${ho(72)} 孔，先吹後吸`:`弱起「1 2」：第 ${ho(72)} 孔吹，第 ${ho(74)} 孔吸`,()=>'T 吐音：同孔連續兩音，舌頭輕點「tu」',
- ()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`,
- ()=>'連續四個吸音：輕輕吸，不要太早吸滿',()=>'低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣',()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`,()=>'長音 1 吹滿三拍；V 換氣後接「1 2」',
- ()=>'長音 3 吹滿三拍，再接「1 2」',()=>'同上一小節：長音 3 保持氣流平穩'];
-const hintOf=b=>b===31?'長音 1 吹滿三拍，第 4 拍休止：停氣':b===16?'第二遍開始 · T 吐音：舌頭輕點「tu」':b===15?'長音 1 吹滿三拍，「1 2」帶入第二遍':HINT[b%16<10?b%16:b%16-8]();
-const LSEC=[['①',0,3],['②',4,7],['③',8,11],['④',28,31]];
-const STEP=[{c:0,A:0,B:31,md:'all',n:'先聽全曲'},...LSEC.flatMap(([n,a,b],i)=>[{c:i+1,A:a,B:b,md:'listen',n:`練習${n} 先聽`},{c:i+1,A:a,B:b,md:'you',n:`練習${n} 你來吹`}]),{c:5,A:0,B:31,md:'all',n:'全曲合奏：一起吹'}];
-$('lch').innerHTML=['全曲','①','②','③','④','合奏'].map((n,i)=>`<button data-c="${i}">${n}</button>`).join('');
+/*CFG*/const LC={hint:[[1,1,()=>SM()?`弱起「1 2」：同在第 ${ho(72)} 孔，先吹後吸`:`弱起「1 2」：第 ${ho(72)} 孔吹，第 ${ho(74)} 孔吸`],
+[2,2,"T 吐音：同孔連續兩音，舌頭輕點「tu」"],
+[3,3,()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`],
+[4,4,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`],
+[5,5,"連續四個吸音：輕輕吸，不要太早吸滿"],
+[6,6,"低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣"],
+[7,7,()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`],
+[8,8,"長音 1 吹滿三拍；V 換氣後接「1 2」"],
+[9,9,"長音 3 吹滿三拍，再接「1 2」"],
+[10,10,"同上一小節：長音 3 保持氣流平穩"],
+[11,11,()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`],
+[12,12,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`],
+[13,13,"連續四個吸音：輕輕吸，不要太早吸滿"],
+[14,14,"低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣"],
+[15,15,()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`],
+[16,16,"長音 1 吹滿三拍，「1 2」帶入第二遍"],
+[17,17,"第二遍開始 · T 吐音：同孔連續兩音，舌頭輕點「tu」"],
+[32,32,"長音 1 吹滿三拍，第 4 拍休止：停氣"],
+[18,18,"T 吐音：同孔連續兩音，舌頭輕點「tu」"],
+[19,19,()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`],
+[20,20,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`],
+[21,21,"連續四個吸音：輕輕吸，不要太早吸滿"],
+[22,22,"低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣"],
+[23,23,()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`],
+[24,24,"長音 1 吹滿三拍；V 換氣後接「1 2」"],
+[25,25,"長音 3 吹滿三拍，再接「1 2」"],
+[26,26,"同上一小節：長音 3 保持氣流平穩"],
+[27,27,()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`],
+[28,28,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`],
+[29,29,"連續四個吸音：輕輕吸，不要太早吸滿"],
+[30,30,"低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣"],
+[31,31,()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`]],sec:[[1, 4, "", ""], [5, 8, "", ""], [9, 12, "", ""], [29, 32, "", "第 13–15 小節與 29–31 相同。"]],all:90,slow:60,step:10,whole:1,u:'小節',voice:[()=>SM()?[`一和二，都在第 ${ho(72)} 孔，先吹，後吸。`,`Notes 1 and 2 are both on hole ${ho(72)}. Blow, then draw.`]:[`一在第 ${ho(72)} 孔吹，二在第 ${ho(74)} 孔吸。`,`Note 1 is blow ${ho(72)}, note 2 is draw ${ho(74)}.`],()=>['連續四個吸音，輕輕吸。','Four draw notes in a row. Breathe in gently.'],()=>['長音，要吹滿三拍。','Hold the long notes for three full beats.'],()=>['最後的長音吹滿三拍，然後停氣。','Hold the last note for three beats, then stop the air.']]};
+const hintOf=b=>{const h=LC.hint.find(x=>b+1>=x[0]&&b+1<=x[1]);return h?(typeof h[2]==='function'?h[2]():h[2]):''};
+const NUM='①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+const STEP=[...(LC.whole?[{c:0,A:0,B:S.length-1,md:'all',n:'先聽全曲'}]:[]),...LC.sec.flatMap(([a,b,t,m],i)=>['listen','you'].map(md=>({c:i+1,A:a-1,B:b-1,md,m,n:`練習${NUM[i]}${t?' '+t:''} ${md==='you'?'你來吹':'先聽'}`}))),{c:LC.sec.length+1,A:0,B:S.length-1,md:'all',n:'全曲合奏：一起吹'}];
+const cntN=a=>a?4:3;
+$('lch').innerHTML=[LC.whole?'全曲':'',...LC.sec.map((_,i)=>NUM[i]),'合奏'].map((n,i)=>n?`<button data-c="${i}">${n}</button>`:'').join('')+`<select id="lvo" aria-label="人聲帶領 Voice guide" ${LC.voice?'':'hidden'}><option value="zh-HK">🔊粵語</option><option value="zh-CN">🔊國語</option><option value="en-GB">🔊English</option><option value="off">🔇無聲</option></select>`;
 const lDots=(n,on)=>{const k=n+':'+on;if(LS&&LS.dk===k)return;if(LS)LS.dk=k;$('ldots').innerHTML=Array.from({length:n},(_,q)=>`<i class="${q===on?'on':''}"></i>`).join('')};
 const setT=v=>{$('tempo').value=v;$('tv').textContent=v};
 let wake=null;const awake=async on=>{try{if(on)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(_){}};
 document.addEventListener('visibilitychange',()=>{if(LS&&!document.hidden)awake(true)});
+const el=$;
+// ---- voice guide: the phone's own reading voice; it speaks only before a part or in the pauses, never over the music ----
+const SY=window.speechSynthesis,ZN='一二三四五六七八',EN=['one','two','three','four','five','six','seven','eight'];let VO='zh-HK',vTok=0,vFail=0;
+try{const q=localStorage.getItem('msLesVoice');if(['zh-HK','zh-CN','en-GB','off'].includes(q))VO=q}catch(_){}
+if(!SY){VO='off';el('lvo').disabled=true;el('lvo').title='這個瀏覽器不支援朗讀，請用 Chrome 或 Safari 開啟'}el('lvo').value=VO;try{SY&&SY.getVoices()}catch(_){}
+// voices to try for a language, best first; one that stays silent is skipped and the next one is tried at once
+const bad=new Set(),VN={'zh-HK':'粵語','zh-CN':'國語','en-GB':'English'};
+const listV=w=>{const n=v=>v.lang.replace('_','-').toLowerCase(),yue=v=>/^yue|hk|hant-mo|zh-mo/.test(n(v)),zh=v=>/^(zh|cmn)/.test(n(v)),L=SY.getVoices().filter(v=>!bad.has(v.voiceURI||v.name)),
+  ok=w==='zh-HK'?L.filter(yue):w==='zh-CN'?L.filter(v=>zh(v)&&!yue(v)):L.filter(v=>/^en/.test(n(v))),
+  rank=v=>(/natural/i.test(v.name)?0:v.localService?2:4)+(w==='en-GB'?(n(v).startsWith('en-gb')?0:1):w==='zh-CN'?(/tw|hant/.test(n(v))?0:1):0);
+  return ok.sort((a,b)=>rank(a)-rank(b))};
+const hush=()=>{vTok++;try{SY&&(SY.speaking||SY.pending)&&SY.cancel()}catch(_){}};
+// the best online voice, then voices installed on the device, then another online one: in some places (Edge inside another page) online voices stay silent
+const mixV=L=>{const on=L.filter(v=>!v.localService),lo=L.filter(v=>v.localService);return [...new Set([on.find(v=>/natural/i.test(v.name)),lo[0],lo[1],on.find(v=>!/natural/i.test(v.name)),on[1]].filter(Boolean))].slice(0,4)};
+// says the text, then calls next once: when the voice ends, or after a safe time if no voice starts
+function speak(zh,en,next){const busy=SY&&(SY.speaking||SY.pending);hush();const tok=vTok,w=VO,text=w==='en-GB'?en:zh;let over=false;const fin=()=>{if(over)return;over=true;if(tok===vTok&&next)next()};
+  if(w==='off'||!SY||!text){fin();return}
+  let V=[];try{V=mixV(listV(w))}catch(_){}V.push(null);
+  const attempt=k=>{if(over||tok!==vTok)return;if(k>=V.length||(k===V.length-1&&V.length>1&&vFail)){vFail++;if(LS){el('lvn').textContent=`🔈 這部裝置的「${VN[w]}」朗讀沒有反應，練習照常進行。可改選另一種語言或「無聲」。`;el('lvn').hidden=false}fin();return}
+    const v=V[k];let on=false,left=false,t1=0,t2=0;const leave=ok=>{if(left)return;left=true;clearTimeout(t1);clearTimeout(t2);if(tok!==vTok)return;if(ok)fin();else{if(v)bad.add(v.voiceURI||v.name);try{SY.cancel()}catch(_){}setTimeout(()=>attempt(k+1),80)}};
+    try{const u=new SpeechSynthesisUtterance(text);if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):w;u.rate=.95;u.volume=1;
+      u.onstart=()=>{if(tok!==vTok)return;on=true;vFail=0;el('lvn').hidden=true;el('lvo').title='人聲 Voice: '+(v?v.name:w)};u.onend=()=>leave(on);u.onerror=()=>{if(tok===vTok)leave(on)};
+      t1=setTimeout(()=>{if(!on)leave(false)},v&&v.localService?1800:v?4000:1800);t2=setTimeout(()=>leave(true),6000+text.length*(w==='en-GB'?110:380));
+      window.__say=u;SY.resume();SY.speak(u)}catch(_){leave(false)}};
+  const begin=()=>busy?setTimeout(()=>attempt(0),90):attempt(0);
+  if(SY.getVoices().length)begin();else{let g=false;const go1=()=>{if(g)return;g=true;try{V=mixV(listV(w))}catch(_){}V.push(null);begin()};try{SY.addEventListener('voiceschanged',go1,{once:true})}catch(_){}setTimeout(go1,900)}}
+
+if(!LC.voice)VO='off';
+const lead=p=>p.md==='all'?(p.c===0?['先聽一次全曲。','First, listen to the whole song.']:['最後，全曲一起來。預備。','Last part. Play the whole song together. Ready.'])
+ :p.md==='listen'?[`第${ZN[p.c-1]}段。${LC.voice[p.c-1]()[0]}先聽一次。`,`Section ${EN[p.c-1]}. ${LC.voice[p.c-1]()[1]} Listen first.`]:['輪到你來。預備。','Your turn. Ready.'];
 function lesMsg(){const p=STEP[LS.i];$('lmsg').textContent=`${p.n} · 速度 ${p.md==='all'?LS.all:LS.sec}`;$('lst').className=p.md==='you'?'you':''}
-function lesHint(i){const b=notes[i].b;if(LS.hb!==b){LS.hb=b;$('lhint').textContent=`第 ${b+1} 小節：${hintOf(b)}`}}
-function lesGo(i){clearInterval(LS.gap);LS.gap=0;paused=null;if(playing)stop();const p=STEP[LS.i=i];LS.done=LS.hold=false;
+function lesHint(i){const b=notes[i].b;if(LS.hb!==b){LS.hb=b;$('lhint').textContent=`第 ${b+1} ${LC.u}：${hintOf(b)}`}}
+function lesGo(i,quiet){hush();clearTimeout(LS.wt);LS.w=LS.held=false;clearInterval(LS.gap);LS.gap=0;paused=null;if(playing)stop();const p=STEP[LS.i=i];LS.done=LS.hold=false;
   $('from').value=p.A+1;$('to').value=p.B+1;$('loops').value='1';$('metro').checked=$('countin').checked=true;$('melody').checked=p.md!=='you';setT(p.md==='all'?LS.all:LS.sec);
   LS.wait=p.md==='you'?2:.6;LS.cnt=null;LS.hb=-1;LS.fresh=true;
-  $('lch').querySelectorAll('button').forEach((x,c)=>{x.className=c===p.c?'on':LS.seen.has(c)?'ok':'';x.setAttribute('aria-current',c===p.c?'step':'false')});
-  $('lagain').className='btn alt';$('lnext').disabled=false;lesMsg();lDots(p.A===0?3:4,-1);draw();
-  const f=notes.findIndex(n=>n.b===p.A);show(f);requestAnimationFrame(()=>keepVisible(p.A));lesHint(f);start()}
+  $('lch').querySelectorAll('button').forEach(x=>{const c=+x.dataset.c;if(c===p.c)$('lch').scrollLeft=x.offsetLeft-$('lch').offsetLeft-$('lch').clientWidth/2+x.offsetWidth/2;x.className=c===p.c?'on':LS.seen.has(c)?'ok':'';x.setAttribute('aria-current',c===p.c?'step':'false')});
+  $('lagain').className='btn alt';$('lnext').disabled=false;lesMsg();lDots(cntN(p.A),-1);draw();
+  const f=notes.findIndex(n=>n.b===p.A);show(f);requestAnimationFrame(()=>keepVisible(p.A));lesHint(f);
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();LS.w=true;$('play').textContent='❚❚ 暫停';const at=performance.now();
+  const run=()=>{if(!LS||!LS.w)return;LS.w=false;LS.wait=Math.max(.4,(p.md==='you'?2:.6)-(performance.now()-at)/1000);start()};
+  const q=quiet||VO==='off'?null:lead(p);if(q)speak(q[0],q[1],run);else run()}
 function lesTick(now){const c=LS.cnt;if(!c)return;const q=Math.floor((now-c[0])/c[1]);if(q>=c[2]){LS.cnt=null;lDots(0,-1)}else lDots(c[2],q)}
 function lesEnd(){const p=STEP[LS.i];if(p.md!=='listen')LS.seen.add(p.c);
-  if(LS.i===STEP.length-1){LS.done=true;$('lst').className='';$('lmsg').textContent='🎉 完成！想再練哪一段，按上面的號碼';$('lhint').textContent='今天哪一段最不順？明天先練那一段。';$('lnext').disabled=true;lDots(0,-1);return}
+  if(LS.i===STEP.length-1){LS.done=true;$('lst').className='';$('lmsg').textContent='🎉 完成！想再練哪一段，按上面的號碼';$('lhint').textContent='今天哪一段最不順？明天先練那一段。';$('lnext').disabled=true;lDots(0,-1);speak('全部完成，做得好。','All done. Well done.');return}
   if(p.md==='listen'){lesGo(LS.i+1);return}
-  let n=p.md==='you'?6:3;const say=()=>{$('lst').className='';$('lmsg').textContent=`${n} 秒後：${STEP[LS.i+1].n}`;$('lhint').textContent=p.md==='you'?'還不順？按「再來一次」；太快就按「慢一點」。':''};
-  $('play').textContent='❚❚ 等一下';if(p.md==='you')$('lagain').className='btn';say();LS.gap=setInterval(()=>{if(--n<=0)lesGo(LS.i+1);else say()},1000)}
-function lesStart(){if(playing)stop();LS={i:0,all:90,sec:60,seen:new Set(),sv:{v:['from','to','loops','tempo'].map(k=>[k,$(k).value]),c:['metro','countin','melody'].map(k=>[k,$(k).checked]),more:more.hidden}};
+  let n=p.md==='you'?6:3;const say=()=>{$('lst').className='';$('lmsg').textContent=`${n} 秒後：${STEP[LS.i+1].n}`;$('lhint').textContent=p.md==='you'?'還不順？按「再來一次」；太快就按「慢一點」。'+(p.m?' '+p.m:''):''};
+  $('play').textContent='❚❚ 等一下';if(p.md==='you'){$('lagain').className='btn';speak('休息一下。想多練一遍，就按再來一次。','Take a short rest. To play it again, press the first button.')}say();LS.gap=setInterval(()=>{if(--n<=0)lesGo(LS.i+1);else say()},1000)}
+function lesStart(){if(playing)stop();LS={i:0,all:LC.all,sec:LC.slow,seen:new Set(),sv:{v:['from','to','loops','tempo'].map(k=>[k,$(k).value]),c:['metro','countin','melody'].map(k=>[k,$(k).checked]),more:more.hidden}};
   more.hidden=true;document.body.classList.add('lesson');$('ls').hidden=false;setPbh();awake(true);lesGo(0)}
-function lesExit(){const v=LS.sv;clearInterval(LS.gap);LS=null;stop();paused=null;v.v.forEach(([k,x])=>$(k).value=x);v.c.forEach(([k,x])=>$(k).checked=x);$('tv').textContent=$('tempo').value;more.hidden=v.more;
+function lesExit(){hush();const v=LS.sv;clearInterval(LS.gap);LS=null;stop();paused=null;v.v.forEach(([k,x])=>$(k).value=x);v.c.forEach(([k,x])=>$(k).checked=x);$('tv').textContent=$('tempo').value;more.hidden=v.more;
   document.body.classList.remove('lesson');$('ls').hidden=true;setPbh();awake(false);draw()}
 // speed: takes effect from the next note; in the pause after 你來吹 it replays the section at the new speed
-function lesSpeed(d){const p=STEP[LS.i],k=p.md==='all'?'all':'sec';LS[k]=Math.max(40,Math.min(140,LS[k]+d));if(LS.gap||LS.hold){lesGo(LS.i);return}setT(LS[k]);if(!LS.done)lesMsg();if(LS.cnt)lesGo(LS.i)}
+function lesSpeed(d){const p=STEP[LS.i],k=p.md==='all'?'all':'sec';LS[k]=Math.max(+$('tempo').min,Math.min(+$('tempo').max,LS[k]+d*LC.step));if(LS.gap||LS.hold){lesGo(LS.i);return}if(LS.w||LS.held){LS.w=false;lesGo(LS.i,true);return}setT(LS[k]);if(!LS.done)lesMsg();if(LS.cnt)lesGo(LS.i,true)}
 $('les').onclick=lesStart;
 $('lagain').onclick=()=>lesGo(LS.i);
 $('lnext').onclick=()=>{if(LS.i<STEP.length-1)lesGo(LS.i+1)};
-$('lslow').onclick=()=>lesSpeed(-10);$('lfast').onclick=()=>lesSpeed(10);
+$('lslow').onclick=()=>lesSpeed(-1);$('lfast').onclick=()=>lesSpeed(1);
+$('lvo').onchange=e=>{VO=e.target.value;e.target.blur();vFail=0;bad.clear();$('lvn').hidden=true;try{localStorage.setItem('msLesVoice',VO)}catch(_){}
+  if(!LS)return;if(VO==='off'){hush();if(LS.w)lesGo(LS.i,true);return}if(LS.w||LS.held||playing||paused)lesGo(LS.i);else speak('人聲帶領已開啟。','Voice guide is on.')};
 $('lch').onclick=e=>{const x=e.target.closest('button');if(x)lesGo(STEP.findIndex(p=>p.c===Number(x.dataset.c)))};
-{const old=$('play').onclick;$('play').onclick=()=>{if(LS&&LS.gap){clearInterval(LS.gap);LS.gap=0;LS.hold=true;$('play').textContent='▶ 繼續';$('lmsg').textContent=`等你準備好 · 下一步：${STEP[LS.i+1].n}`;return}if(LS&&!playing&&!paused){lesGo(LS.hold?LS.i+1:LS.i);return}old()}}
-window.__les=()=>LS&&{i:LS.i,gap:!!LS.gap,done:LS.done,all:LS.all,sec:LS.sec,cur,playing,mel:$('melody').checked,from:$('from').value,to:$('to').value};
+{const old=$('play').onclick;$('play').onclick=()=>{if(LS&&LS.w){hush();LS.w=false;LS.held=true;$('play').textContent='▶ 繼續';return}if(LS&&LS.held){lesGo(LS.i);return}if(LS&&LS.gap){hush();clearInterval(LS.gap);LS.gap=0;LS.hold=true;$('play').textContent='▶ 繼續';$('lmsg').textContent=`等你準備好 · 下一步：${STEP[LS.i+1].n}`;return}if(LS&&!playing&&!paused){lesGo(LS.hold?LS.i+1:LS.i);return}old()}}
+window.__hint=hintOf;window.__les=()=>LS&&{i:LS.i,w:!!LS.w,held:!!LS.held,gap:!!LS.gap,done:LS.done,all:LS.all,sec:LS.sec,cur,playing,mel:$('melody').checked,from:$('from').value,to:$('to').value};
 
-function lowDots(root){root.querySelectorAll('text').forEach(t=>{if(!t.textContent.includes('\u0323'))return;t.textContent=t.textContent.replace('\u0323','');const c=document.createElementNS(NS,'circle');c.setAttribute('cx',t.getAttribute('x'));c.setAttribute('cy',+t.getAttribute('y')+8);c.setAttribute('r',2);c.setAttribute('fill','#1b7f4b');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',.8);t.after(c)})}
-{const d0=draw,s0=show;draw=function(){d0();lowDots($('tab'))};show=function(i){s0(i);lowDots($('cbar'));const q=$('sq').querySelector('span');if(q&&q.textContent.includes('\u0323'))q.innerHTML='<span style="position:relative">7<i style="position:absolute;left:50%;bottom:-4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor"></i></span>'}}
+function lowDots(root){root.querySelectorAll('text').forEach(t=>{if(!t.textContent.includes('\u0323'))return;t.textContent=t.textContent.replace('\u0323','');const c=document.createElementNS(NS,'circle');c.setAttribute('cx',t.getAttribute('x'));c.setAttribute('cy',+t.getAttribute('y')+8);c.setAttribute('r',2);c.setAttribute('fill','#222');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',.8);t.after(c)})}
+{const d0=draw,s0=show;draw=function(){d0();lowDots($('tab'))};show=function(i){s0(i);lowDots($('cbar'));const q=$('sq').querySelector('span');if(q&&q.textContent.includes('\u0323'))q.innerHTML='<span style="position:relative">'+q.textContent.replace('\u0323','')+'<i style="position:absolute;left:50%;bottom:-4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor"></i></span>'}}
+
+let dotI=-1;const dotOff=()=>{if(dotI<0)return;const a=$('dt'+dotI),b=$('cdt');dotI=-1;if(a){a.setAttribute('fill','#14553a');a.removeAttribute('stroke');a.removeAttribute('dx')}if(b){b.setAttribute('fill','currentColor');b.removeAttribute('stroke');b.removeAttribute('dx')}};
+{const g0=dashes,s1=show,t1=stop;show=function(i){if(i!==dotI)dotOff();s1(i)};stop=function(){dotOff();t1()};
+ dashes=function(i,el){g0(i,el);const n=notes[i];if(dotI===i||n.m==null||el<n.d*2/3-.03)return;const L=[$('dt'+i)];if(!L[0])return;L.push($('cdt'));dotI=i;for(const e of L)if(e){e.setAttribute('fill',col(n.m));e.setAttribute('stroke',col(n.m));e.setAttribute('stroke-width',7);e.setAttribute('dx',e.id==='cdt'?3:7);e.setAttribute('paint-order','stroke');e.setAttribute('stroke-linejoin','round')}}}
 }
 </script>
 <style>
