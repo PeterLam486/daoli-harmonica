@@ -60,11 +60,32 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
     <div class="ctl pb">
       <button class="btn" id="play">▶ 播放</button>
       <button class="btn alt" id="stop">■ 停止</button>
+      <button class="btn go" id="les"><span class="cap">🎓 </span>跟我練</button>
       <button class="btn alt" id="prevb" aria-label="Previous bar">◀ 上節</button>
       <button class="btn alt" id="nextb" aria-label="Next bar">下節 ▶</button>
     </div>
     <div class="ctl pb2"><label class="sl">音量 <input type="range" id="vol" min="0" max="100" value="50"><b id="vv">50</b></label><label class="sl">速度 <input type="range" id="tempo" min="40" max="160" value="90"><b id="tv">90</b></label><button class="btn alt tiny on" id="cbt" aria-pressed="true" aria-label="Show current note, bar, fingering and hints">小節</button><button class="btn alt tiny" id="opt" aria-label="More settings" aria-expanded="false">⚙</button></div>
+    <div id="ls" hidden>
+      <div id="lch" role="group" aria-label="練習步驟"></div>
+      <div id="lst"><b id="lmsg" aria-live="polite"></b><span id="ldots" aria-hidden="true"></span></div>
+      <div id="lhint"></div>
+      <div id="lbt"><button class="btn alt" id="lagain">↻ 再來一次</button><button class="btn alt" id="lnext">下一步 ▶</button><button class="btn alt" id="lslow">慢一點</button><button class="btn alt" id="lfast">快一點</button></div>
+    </div>
 </div>
+<style>
+.btn.go{background:#1b7f4b}@media(max-width:760px){.cap{display:none}}
+#ls{flex-basis:100%;width:100%;margin-top:8px}
+#lch{display:flex;gap:4px}#lch button{flex:1;min-height:34px;padding:0 2px;border:0;border-radius:8px;background:#7d8a8333;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+#lch button.on{background:#f2901c;color:#222}#lch button.ok{box-shadow:inset 0 -3px 0 #1b7f4b}
+#lst{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin-top:6px;font-size:16px}
+#lst.you #lmsg{background:var(--red);color:#fff;border-radius:99px;padding:1px 12px}
+:root[data-theme=dark] #lst.you #lmsg{color:#222}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #lst.you #lmsg{color:#222}}
+#ldots{display:flex;gap:6px;flex:none}#ldots i{width:16px;height:16px;border-radius:50%;background:#f3c623}#ldots i.on{background:#c8202f}
+#lhint{font-size:14px;min-height:21px;color:var(--mute)}
+#lbt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}#lbt .btn{padding:0 2px;font-size:14px;min-height:42px;white-space:nowrap}
+#lch button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+body.lesson #prevb,body.lesson #nextb,body.lesson #les,body.lesson .pb2{display:none}
+</style>
 <div class="top">
   <section class="card">
     <div class="now"><div class="sq" id="sq" aria-label="Current note"><b>C</b><span>1</span></div>
@@ -642,7 +663,7 @@ function note(m,t,dur){const P=SND[snd()]||SND.soft,f=440*2**((m-69)/12),fl=ctx.
   fl.connect(g).connect(master);for(const x of src){x.start(t);x.stop(end)}}
 function snd(){const s=document.getElementById('snd');return s?s.value:'trem'}
 function click(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g).connect(master);o.start(t);o.stop(t+.06)}
-let passes,A,B,paused=null;
+let passes,A,B,paused=null,LS=null;
 // streaming scheduler: only ~0.3 s ahead is scheduled, so a change to sound, tempo, melody, metronome or loops is heard from the next note
 let items=[],LEN=0,k=0,tL=0,pL=0,endT=Infinity;
 function build(){items=[];for(let b=A;b<=B;b++){const p0=BT[b]-BT[A],dn=BL[b]>8?(BL[b]-8)/2:0;
@@ -671,28 +692,28 @@ function start(){
   A=Number($('from').value)-1;B=Math.max(A,Number($('to').value)-1);
   passes=0;
   const rs=paused&&paused.b>=A&&paused.b<=B?paused:null;paused=null;
-  let t=ctx.currentTime+.15;
-  if($('countin').checked&&!rs){const e8=30/Number($('tempo').value);const cb=A===0?3:4;for(let q=0;q<cb;q++)click(t+q*2*e8,q===0);t+=cb*2*e8}
+  let t=ctx.currentTime+.15+(LS&&!rs?LS.wait:0);
+  if($('countin').checked&&!rs){const e8=30/Number($('tempo').value);const cb=A===0?3:4;if(LS)LS.cnt=[t,2*e8,cb];for(let q=0;q<cb;q++)click(t+q*2*e8,q===0);t+=cb*2*e8}
   build();const sp=rs?BT[rs.b]-BT[A]+rs.t:0;k=items.findIndex(x=>x.p>=sp);if(k<0)k=items.length;tL=t;pL=sp;endT=Infinity;
   passes=rs?rs.passes:1;playing=true;$('play').textContent='❚❚ 暫停';
-  feed();timer=setInterval(()=>{feed();if(ctx.currentTime>endT+.3)stop()},50);
-  const tick=()=>{const now=ctx.currentTime;let i=-1;
+  feed();timer=setInterval(()=>{feed();if(ctx.currentTime>endT+.3){stop();if(LS)lesEnd()}},50);
+  const tick=()=>{const now=ctx.currentTime;let i=-1;if(LS)lesTick(now);
     while(events.length>1&&events[1][0]<=now)events.shift();
     if(events.length&&events[0][0]<=now)i=events[0][1];
-    if(i!==cur&&i>=0)show(i);
+    if(i!==cur&&i>=0||i>=0&&LS&&LS.fresh)show(i),LS&&(LS.fresh=false,lesHint(i));
     if(i>=0)dashes(i,(now-events[0][0])/events[0][2]);
     if(playing)raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
 function pause(){const n=notes[cur];const ps=passes;stop();if(n){paused={b:n.b,t:n.t,passes:ps};$('play').textContent='▶ 繼續'}}
 $('play').onclick=()=>playing?pause():start();
-$('stop').onclick=()=>{paused=null;stop();show(notes.findIndex(n=>n.b===Number($('from').value)-1))};
+$('stop').onclick=()=>{if(LS)lesExit();paused=null;stop();show(notes.findIndex(n=>n.b===Number($('from').value)-1))};
 $('vol').oninput=()=>{$('vv').textContent=$('vol').value;if(master&&ctx)master.gain.setTargetAtTime(Number($('vol').value)/100,ctx.currentTime,.02)};
 $('tempo').oninput=()=>$('tv').textContent=$('tempo').value;
 for(const id of['from','to'])$(id).addEventListener('change',()=>{if(playing){if(Number($('to').value)<Number($('from').value))$('to').value=$('from').value;draw();paused={b:Number($('from').value)-1,t:0,passes:1};start()}});
 for(const id of['from','to','jp'])$(id).addEventListener('change',()=>{if(id!=='jp'&&paused){paused=null;$('play').textContent='▶ 播放'}if(Number($('to').value)<Number($('from').value))$('to').value=$('from').value;draw()});
 $('tab').addEventListener('click',e=>{
-  const g=e.target.closest('.bar');if(!g)return;const b=Number(g.dataset.b)+1,f=Number($('from').value),t=Number($('to').value),whole=f===1&&t===S.length;
+  const g=e.target.closest('.bar');if(!g||LS)return;const b=Number(g.dataset.b)+1,f=Number($('from').value),t=Number($('to').value),whole=f===1&&t===S.length;
   if(whole||b<f){$('from').value=b;$('to').value=b}
   else if(b===f&&t===f){$('from').value=1;$('to').value=S.length}
   else $('to').value=b;
@@ -746,6 +767,51 @@ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target
   else if(e.key==='ArrowLeft'){e.preventDefault();stepBar(-1)}else if(e.key==='ArrowRight'){e.preventDefault();stepBar(1)}});
 $('tv').textContent=$('tempo').value;
 draw();show(0);
+
+// ---------- 跟我練: whole song → each section 先聽 / 你來吹 → whole song ----------
+const ho=m=>hole(m)[0],SM=()=>TYPE!=='trem';
+const HINT=[()=>SM()?`弱起「1 2」：同在第 ${ho(72)} 孔，先吹後吸`:`弱起「1 2」：第 ${ho(72)} 孔吹，第 ${ho(74)} 孔吸`,()=>'T 吐音：同孔連續兩音，舌頭輕點「tu」',
+ ()=>SM()?`3 4 3 都在第 ${ho(76)} 孔：吹 → 吸 → 吹，嘴不用移動`:`3 4 3：第 ${ho(76)} 孔吹 → ${ho(77)} 孔吸 → ${ho(76)} 孔吹`,()=>`長音 2 輕吸三拍；V 換氣後，左移到第 ${ho(71)} 孔`,
+ ()=>'連續四個吸音：輕輕吸，不要太早吸滿',()=>'低音 7 吸兩拍；之後 V 換氣，鼻子輕輕呼氣',()=>`最高音 5 在第 ${ho(79)} 孔吹，然後 4 3 2 逐級下行`,()=>'長音 1 吹滿三拍；V 換氣後接「1 2」',
+ ()=>'長音 3 吹滿三拍，再接「1 2」',()=>'同上一小節：長音 3 保持氣流平穩'];
+const hintOf=b=>b===31?'長音 1 吹滿三拍，第 4 拍休止：停氣':b===16?'第二遍開始 · T 吐音：舌頭輕點「tu」':b===15?'長音 1 吹滿三拍，「1 2」帶入第二遍':HINT[b%16<10?b%16:b%16-8]();
+const LSEC=[['①',0,3],['②',4,7],['③',8,11],['④',28,31]];
+const STEP=[{c:0,A:0,B:31,md:'all',n:'先聽全曲'},...LSEC.flatMap(([n,a,b],i)=>[{c:i+1,A:a,B:b,md:'listen',n:`練習${n} 先聽`},{c:i+1,A:a,B:b,md:'you',n:`練習${n} 你來吹`}]),{c:5,A:0,B:31,md:'all',n:'全曲合奏：一起吹'}];
+$('lch').innerHTML=['全曲','①','②','③','④','合奏'].map((n,i)=>`<button data-c="${i}">${n}</button>`).join('');
+const lDots=(n,on)=>{const k=n+':'+on;if(LS&&LS.dk===k)return;if(LS)LS.dk=k;$('ldots').innerHTML=Array.from({length:n},(_,q)=>`<i class="${q===on?'on':''}"></i>`).join('')};
+const setT=v=>{$('tempo').value=v;$('tv').textContent=v};
+let wake=null;const awake=async on=>{try{if(on)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(_){}};
+document.addEventListener('visibilitychange',()=>{if(LS&&!document.hidden)awake(true)});
+function lesMsg(){const p=STEP[LS.i];$('lmsg').textContent=`${p.n} · 速度 ${p.md==='all'?LS.all:LS.sec}`;$('lst').className=p.md==='you'?'you':''}
+function lesHint(i){const b=notes[i].b;if(LS.hb!==b){LS.hb=b;$('lhint').textContent=`第 ${b+1} 小節：${hintOf(b)}`}}
+function lesGo(i){clearInterval(LS.gap);LS.gap=0;paused=null;if(playing)stop();const p=STEP[LS.i=i];LS.done=LS.hold=false;
+  $('from').value=p.A+1;$('to').value=p.B+1;$('loops').value='1';$('metro').checked=$('countin').checked=true;$('melody').checked=p.md!=='you';setT(p.md==='all'?LS.all:LS.sec);
+  LS.wait=p.md==='you'?2:.6;LS.cnt=null;LS.hb=-1;LS.fresh=true;
+  $('lch').querySelectorAll('button').forEach((x,c)=>{x.className=c===p.c?'on':LS.seen.has(c)?'ok':'';x.setAttribute('aria-current',c===p.c?'step':'false')});
+  $('lagain').className='btn alt';$('lnext').disabled=false;lesMsg();lDots(p.A===0?3:4,-1);draw();
+  const f=notes.findIndex(n=>n.b===p.A);show(f);requestAnimationFrame(()=>keepVisible(p.A));lesHint(f);start()}
+function lesTick(now){const c=LS.cnt;if(!c)return;const q=Math.floor((now-c[0])/c[1]);if(q>=c[2]){LS.cnt=null;lDots(0,-1)}else lDots(c[2],q)}
+function lesEnd(){const p=STEP[LS.i];if(p.md!=='listen')LS.seen.add(p.c);
+  if(LS.i===STEP.length-1){LS.done=true;$('lst').className='';$('lmsg').textContent='🎉 完成！想再練哪一段，按上面的號碼';$('lhint').textContent='今天哪一段最不順？明天先練那一段。';$('lnext').disabled=true;lDots(0,-1);return}
+  if(p.md==='listen'){lesGo(LS.i+1);return}
+  let n=p.md==='you'?6:3;const say=()=>{$('lst').className='';$('lmsg').textContent=`${n} 秒後：${STEP[LS.i+1].n}`;$('lhint').textContent=p.md==='you'?'還不順？按「再來一次」；太快就按「慢一點」。':''};
+  $('play').textContent='❚❚ 等一下';if(p.md==='you')$('lagain').className='btn';say();LS.gap=setInterval(()=>{if(--n<=0)lesGo(LS.i+1);else say()},1000)}
+function lesStart(){if(playing)stop();LS={i:0,all:90,sec:60,seen:new Set(),sv:{v:['from','to','loops','tempo'].map(k=>[k,$(k).value]),c:['metro','countin','melody'].map(k=>[k,$(k).checked]),more:more.hidden}};
+  more.hidden=true;document.body.classList.add('lesson');$('ls').hidden=false;setPbh();awake(true);lesGo(0)}
+function lesExit(){const v=LS.sv;clearInterval(LS.gap);LS=null;stop();paused=null;v.v.forEach(([k,x])=>$(k).value=x);v.c.forEach(([k,x])=>$(k).checked=x);$('tv').textContent=$('tempo').value;more.hidden=v.more;
+  document.body.classList.remove('lesson');$('ls').hidden=true;setPbh();awake(false);draw()}
+// speed: takes effect from the next note; in the pause after 你來吹 it replays the section at the new speed
+function lesSpeed(d){const p=STEP[LS.i],k=p.md==='all'?'all':'sec';LS[k]=Math.max(40,Math.min(140,LS[k]+d));if(LS.gap||LS.hold){lesGo(LS.i);return}setT(LS[k]);if(!LS.done)lesMsg();if(LS.cnt)lesGo(LS.i)}
+$('les').onclick=lesStart;
+$('lagain').onclick=()=>lesGo(LS.i);
+$('lnext').onclick=()=>{if(LS.i<STEP.length-1)lesGo(LS.i+1)};
+$('lslow').onclick=()=>lesSpeed(-10);$('lfast').onclick=()=>lesSpeed(10);
+$('lch').onclick=e=>{const x=e.target.closest('button');if(x)lesGo(STEP.findIndex(p=>p.c===Number(x.dataset.c)))};
+{const old=$('play').onclick;$('play').onclick=()=>{if(LS&&LS.gap){clearInterval(LS.gap);LS.gap=0;LS.hold=true;$('play').textContent='▶ 繼續';$('lmsg').textContent=`等你準備好 · 下一步：${STEP[LS.i+1].n}`;return}if(LS&&!playing&&!paused){lesGo(LS.hold?LS.i+1:LS.i);return}old()}}
+window.__les=()=>LS&&{i:LS.i,gap:!!LS.gap,done:LS.done,all:LS.all,sec:LS.sec,cur,playing,mel:$('melody').checked,from:$('from').value,to:$('to').value};
+
+function lowDots(root){root.querySelectorAll('text').forEach(t=>{if(!t.textContent.includes('\u0323'))return;t.textContent=t.textContent.replace('\u0323','');const c=document.createElementNS(NS,'circle');c.setAttribute('cx',t.getAttribute('x'));c.setAttribute('cy',+t.getAttribute('y')+8);c.setAttribute('r',2);c.setAttribute('fill','#1b7f4b');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',.8);t.after(c)})}
+{const d0=draw,s0=show;draw=function(){d0();lowDots($('tab'))};show=function(i){s0(i);lowDots($('cbar'));const q=$('sq').querySelector('span');if(q&&q.textContent.includes('\u0323'))q.innerHTML='<span style="position:relative">7<i style="position:absolute;left:50%;bottom:-4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor"></i></span>'}}
 }
 </script>
 <style>
